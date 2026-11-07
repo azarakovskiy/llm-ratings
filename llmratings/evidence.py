@@ -107,25 +107,25 @@ def model_evidence(ds, result, record):
                 if source == "aa" else f"{name} {source_index} {effort_context}"
                 + (", best agent per model" if source == "tb" else ""))
             scores = populations[source]
-            sources.append(dict(
-                source=source, name=name, index=source_index, effort=effort,
-                rating=rating, score=score, grade=grade,
-                rank=1 + sum(s > score for s in scores) if grade is not None else None,
-                population_size=len(scores), population_label=population_label,
-                source_url=rating.source_url if rating else None, reason=reason))
+            sources.append({
+                "source": source, "name": name, "index": source_index, "effort": effort,
+                "rating": rating, "score": score, "grade": grade,
+                "rank": 1 + sum(s > score for s in scores) if grade is not None else None,
+                "population_size": len(scores), "population_label": population_label,
+                "source_url": rating.source_url if rating else None, "reason": reason})
         available = [s for s in sources if s["grade"] is not None]
         disagreement = (available if len(available) >= 2 and
                         max(s["grade"] for s in available) -
                         min(s["grade"] for s in available) >= 2 else [])
-        configurations.append(dict(
-            effort=effort, selected=chosen, configuration=aa,
-            eligibility_reason=eligibility_reason, sources=sources,
-            disagreement=disagreement))
-    return dict(
-        key=key, model=record["model"], provider=record["provider"],
-        index=index, objective=objective, configuration=selected,
-        effort=selected.effort if selected is not None else None,
-        reason=record.get("reason"), rationale=_rationale(result, record),
-        configurations=configurations, frontier=record.get("frontier"),
-        dom=record.get("dom"), alternatives=record.get("alternatives", []),
-        advisory_scope=record.get("advisory_scope", result["advisory_scope"]))
+        configurations.append({
+            "effort": effort, "selected": chosen, "configuration": aa,
+            "eligibility_reason": eligibility_reason, "sources": sources,
+            "disagreement": disagreement})
+    return {
+        "key": key, "model": record["model"], "provider": record["provider"],
+        "index": index, "objective": objective, "configuration": selected,
+        "effort": selected.effort if selected is not None else None,
+        "reason": record.get("reason"), "rationale": _rationale(result, record),
+        "configurations": configurations, "frontier": record.get("frontier"),
+        "dom": record.get("dom"), "alternatives": record.get("alternatives", []),
+        "advisory_scope": record.get("advisory_scope", result["advisory_scope"])}

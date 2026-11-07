@@ -55,7 +55,7 @@ def fmt_ppi(v):
 
 
 def arrow_text(d, ds):
-    gain, saved, m2, e2, ii2, c2 = d
+    gain, saved, m2, e2, _ii2, _c2 = d
     g = f"+{gain:g} pts" if gain else "same rating"
     txt = f"→ {ds.models[m2].name} {EFFORT_LABEL[e2]}: {g}"
     if saved > 0:
@@ -74,7 +74,7 @@ def load_roles(path):
     roles, names = [], set()
     for i, r in enumerate(doc):
         if not isinstance(r, dict):
-            raise ValueError(f"roles file {path}[{i}] is not an object")
+            raise TypeError(f"roles file {path}[{i}] is not an object")
         for field in ("name", "description", "capacity"):
             if not isinstance(r.get(field), str) or not r[field].strip():
                 raise ValueError(f"roles file {path}[{i}] needs non-empty {field}")
@@ -93,9 +93,9 @@ def load_roles(path):
         floor = r.get("floor", 2)
         if type(floor) is not int or not 1 <= floor <= 5:
             raise ValueError(f"role {name!r} floor must be an integer 1..5")
-        roles.append(dict(name=name, description=r["description"],
-                          capacity=r["capacity"], index=index,
-                          objective=objective, floor=floor))
+        roles.append({"name": name, "description": r["description"],
+                      "capacity": r["capacity"], "index": index,
+                      "objective": objective, "floor": floor})
     return roles
 
 
@@ -210,13 +210,13 @@ def query(ds, role, objective=None, min_grade=None, provider=None, view="table")
         f"Unavailable objective: {OBJECTIVE_LABEL[objective]} for "
         f"{INDEX_LABEL[index]}. No matching {INDEX_LABEL[index]} benchmark "
         "task cost is established; select Highest capability.")
-    scope = dict(kind=("global" if provider is None else "provider")
+    scope = {"kind": ("global" if provider is None else "provider")
                  if supported and index == "intelligence" else "unavailable",
-                 provider=provider,
-                 label=("Global comparison — All providers" if provider is None else
+             "provider": provider,
+             "label": ("Global comparison — All providers" if provider is None else
                         f"Creator-local comparison — {provider}")
                  if supported and index == "intelligence" else
-                 f"Cost-based advice unavailable for {INDEX_LABEL[index]}")
+                 f"Cost-based advice unavailable for {INDEX_LABEL[index]}"}
     pts = _pts(ds, provider) if supported and index == "intelligence" else []
     frontier = frontier_set(pts)
     measurements, configurations = {}, {}
@@ -229,8 +229,8 @@ def query(ds, role, objective=None, min_grade=None, provider=None, view="table")
     source_grades, tb_grades_by_effort = {}, {}
     for key in sorted(_included(ds)):
         model = ds.models[key]
-        base = dict(key=key, model=model.name, provider=model.provider,
-                    measurements=measurements.get(key, []))
+        base = {"key": key, "model": model.name, "provider": model.provider,
+                "measurements": measurements.get(key, [])}
         sel, reason = ((None, unavailable) if unavailable else
                        _select(configurations.get(key, []), index, objective,
                                role["floor"], capability))
@@ -295,15 +295,15 @@ def query(ds, role, objective=None, min_grade=None, provider=None, view="table")
         reason = f"No qualifying configuration — {selected}"
     if index == "intelligence":
         sections = [
-            dict(label=f"Frontier — no strict Intelligence score/task-cost improvement "
-                 f"· {scope['label']}", rows=[r for r in rows if r["frontier"]]),
-            dict(label=f"Dominated — strict replacement · {scope['label']}",
-                 rows=[r for r in rows if not r["frontier"]]),
+            {"label": f"Frontier — no strict Intelligence score/task-cost improvement "
+                      f"· {scope['label']}", "rows": [r for r in rows if r["frontier"]]},
+            {"label": f"Dominated — strict replacement · {scope['label']}",
+             "rows": [r for r in rows if not r["frontier"]]},
         ] if supported else []
         for section in sections:
             _add_deltas(section["rows"])
     else:
-        sections = [dict(label=f"Direct {INDEX_LABEL[index]} score order", rows=rows)]
+        sections = [{"label": f"Direct {INDEX_LABEL[index]} score order", "rows": rows}]
     table_rows = [r for section in sections for r in section["rows"]]
     by_creator = {name: [] for name in ([provider] if provider else catalog_creators)}
     for row in rows:
@@ -313,9 +313,9 @@ def query(ds, role, objective=None, min_grade=None, provider=None, view="table")
     for name, candidates in by_creator.items():
         missing = [r for r in unranked if r["provider"] == name]
         filtered = [r for r in excluded if r["provider"] == name]
-        group = dict(provider=name, primary=candidates[0] if candidates else None,
-                     runner_up=candidates[1] if len(candidates) > 1 else None,
-                     reason=None, unranked=missing, excluded=filtered)
+        group = {"provider": name, "primary": candidates[0] if candidates else None,
+                 "runner_up": candidates[1] if len(candidates) > 1 else None,
+                 "reason": None, "unranked": missing, "excluded": filtered}
         if candidates:
             if len(candidates) == 1:
                 group["reason"] = "No qualifying runner-up"
@@ -340,23 +340,23 @@ def query(ds, role, objective=None, min_grade=None, provider=None, view="table")
                     (group["primary"], group["runner_up"]) if row] + creator_unavailable)
     recoveries = []
     if provider is not None:
-        recoveries.append(dict(action="all_providers", label="All providers"))
+        recoveries.append({"action": "all_providers", "label": "All providers"})
     if min_grade is not None:
-        recoveries.append(dict(action="clear_capability", label="Clear capability filter"))
+        recoveries.append({"action": "clear_capability", "label": "Clear capability filter"})
     if not supported:
-        recoveries.append(dict(action="highest_capability", label="Highest capability"))
+        recoveries.append({"action": "highest_capability", "label": "Highest capability"})
     if override is not None:
-        recoveries.append(dict(action="role_default", label="Use role default"))
-    return dict(role=role, index=index, objective=objective, objective_override=override,
-                provider=provider, provider_label=provider_label, min_grade=min_grade,
-                view=view, status=status, reason=reason, advisory_scope=scope,
-                rows=rows, unranked=unranked, excluded=excluded, points=pts,
-                frontier_path=pareto(pts), sections=sections, table_rows=table_rows,
-                picks=picks, providers_without_picks=without_picks,
-                creator_unavailable=creator_unavailable,
-                detail_targets={row["key"]: row for row in detail_rows + excluded + unranked},
-                creators=catalog_creators, shortcuts=PROVIDER_SHORTCUTS,
-                recovery_actions=recoveries)
+        recoveries.append({"action": "role_default", "label": "Use role default"})
+    return {"role": role, "index": index, "objective": objective, "objective_override": override,
+            "provider": provider, "provider_label": provider_label, "min_grade": min_grade,
+            "view": view, "status": status, "reason": reason, "advisory_scope": scope,
+            "rows": rows, "unranked": unranked, "excluded": excluded, "points": pts,
+            "frontier_path": pareto(pts), "sections": sections, "table_rows": table_rows,
+            "picks": picks, "providers_without_picks": without_picks,
+            "creator_unavailable": creator_unavailable,
+            "detail_targets": {row["key"]: row for row in detail_rows + excluded + unranked},
+            "creators": catalog_creators, "shortcuts": PROVIDER_SHORTCUTS,
+            "recovery_actions": recoveries}
 
 
 def _cell(value, width):
@@ -396,13 +396,13 @@ def table(ds, role, objective=None, min_grade=None, provider=None, *, result=Non
     intelligence = index == "intelligence"
     floor = (f" · capability floor ≥ {role['floor']}"
              if objective == "price" and intelligence else "")
-    lines = [f"{role['name']} — {INDEX_LABEL[index]} — "
-             f"{OBJECTIVE_LABEL[objective]}{floor}",
+    lines = [(f"{role['name']} — {INDEX_LABEL[index]} — "
+              f"{OBJECTIVE_LABEL[objective]}{floor}"),
              f"{role['name']}: {role['description']}",
              f"Capacity guidance: {role['capacity']}",
              INDEX_NOTE[index],
-             f"Provider selection: {result['provider_label']} · "
-             f"{result['advisory_scope']['label']}"]
+             (f"Provider selection: {result['provider_label']} · "
+              f"{result['advisory_scope']['label']}")]
     if result["reason"]:
         lines.extend(("", result["reason"]))
     rows = result["rows"]

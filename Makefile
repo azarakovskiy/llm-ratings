@@ -8,8 +8,12 @@ run: ## Serve the local web app (loads .env; forwards ARGS)
 test: ## Run the test suite
 	$(PY) -m unittest discover -s tests
 
-lint: ## Ruff if installed, else a syntax check
-	@if command -v ruff >/dev/null 2>&1; then ruff check .; else $(PY) -m compileall -q llmratings; fi
+lint: ## Run required Ruff checks
+	@$(PY) -m ruff --version >/dev/null 2>&1 || { \
+		printf '%s\n' 'Ruff is required. Install it with: $(PY) -m pip install -r requirements-dev.txt' >&2; \
+		exit 1; \
+	}
+	$(PY) -m ruff check .
 
 help: ## Show this help
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-8s %s\n", $$1, $$2}'

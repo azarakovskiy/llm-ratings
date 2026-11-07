@@ -8,8 +8,8 @@ on your task.
 
 ## Setup and launch
 
-Use Python 3, `make` and a browser. The runtime uses only the Python standard
-library: no dependency installation, frontend build or terminal UI is required.
+Use Python 3.11 or later, `make` and a browser. The runtime uses only the Python
+standard library: no dependency installation, frontend build or terminal UI is required.
 Run commands from the repository root.
 
 For live sources, get an API key from [Artificial Analysis](https://artificialanalysis.ai/).
@@ -193,6 +193,21 @@ LLM_RATINGS_AA_API_KEY=dummy python3 -m llmratings --fixtures .scratch/llm-ratin
 ```
 
 Omit `--fixtures` for a live batch refresh with your real exported key.
-Use `python3 -m llmratings --help` for arguments. Development checks are
-`make test` (unittest discovery) and `make lint` (Ruff if installed, otherwise a
-Python syntax check).
+Use `python3 -m llmratings --help` for arguments.
+
+For development, use Python 3.13 and install the pinned development dependencies
+in a virtual environment:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r requirements-dev.txt
+make lint
+make test
+```
+
+`make lint` requires Ruff in the selected Python environment. It fails if Ruff
+is missing or a lint check fails. `make test` runs unittest discovery and fails
+if a test fails. Both targets use `python3`; use `PY=/path/to/python` to select
+another interpreter. The application runtime remains standard-library-only.
+GitHub Actions runs both checks on pull requests and pushes to `master`.

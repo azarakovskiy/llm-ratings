@@ -74,7 +74,7 @@ def best_tb(ratings, effort):
 # AA effort variants are separate rows; the effort is a comma-delimited part
 # of the trailing parenthetical: "(Medium, Default Fallback)" or "(Adaptive
 # Reasoning, Low Effort)". Non-reasoning and ambiguous efforts stay unmeasured.
-_EFFORT_PART = re.compile(r"(low|medium|high|xhigh|max)(?:\s+effort)?", re.I)
+_EFFORT_PART = re.compile(r"(low|medium|high|xhigh|max)(?:\s+effort)?", re.IGNORECASE)
 
 
 @dataclass

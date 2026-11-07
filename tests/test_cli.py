@@ -5,23 +5,25 @@ the same fetch/identity pipeline. Live acquisition tests use a local HTTP origin
 """
 
 import json
-from datetime import datetime, timezone
 import os
 import subprocess
 import sys
 import tempfile
 import threading
 import unittest
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import ClassVar
 from urllib.parse import parse_qs, urlsplit
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))  # in-process `import llmratings` for render tests
 FIXTURES = REPO / ".scratch" / "llm-ratings" / "fixtures" / "main"
 
-from llmratings import evidence, fetch, identity, render  # noqa: E402  (sys.path setup above)
-from llmratings.session import Session  # noqa: E402
+from llmratings import evidence, fetch, identity, render
+from llmratings.session import Session
+
 ROLES = render.load_roles(REPO / "llmratings" / "roles.json")
 
 
@@ -30,7 +32,7 @@ def run_cli(env_extra, *args):
     env.update(env_extra)
     return subprocess.run(
         [sys.executable, "-m", "llmratings", *args],
-        capture_output=True, text=True, cwd=REPO, env=env)
+        capture_output=True, text=True, cwd=REPO, env=env, check=False)
 
 
 def run_fixtures(env_extra=None, *args):
@@ -620,7 +622,7 @@ class SelectionPolicy(unittest.TestCase):
             model.token_share_30d = 0.99
         for name in ("Planner", "Explorer", "Utility", "Coder", "Coordinator"):
             role = self.role(name)
-            def observed(ds):
+            def observed(ds, role=role):
                 result = render.query(ds, role)
                 rows = [(r["key"], r["effort"], r["score"], r["grade"],
                          r["dsw"], r["tb"], r["value"], r["price_tier"],
@@ -1046,7 +1048,7 @@ class SavedPolicy(unittest.TestCase):
 class TerminalBench(unittest.TestCase):
     """Independent effort reference sets after best-agent collapse."""
 
-    TB_MODELS = {"gpt-5-6-luna", "gpt-5-6-sol", "gpt-5-5", "claude-opus-5"}
+    TB_MODELS = frozenset({"gpt-5-6-luna", "gpt-5-6-sol", "gpt-5-5", "claude-opus-5"})
 
     @classmethod
     def setUpClass(cls):
@@ -1128,7 +1130,7 @@ class LiveAcquisition(unittest.TestCase):
     best-effort (a 500 degrades to a full table, the context join is
     dataset-level)."""
 
-    KEY = {"LLM_RATINGS_AA_API_KEY": "dummy"}
+    KEY: ClassVar = {"LLM_RATINGS_AA_API_KEY": "dummy"}
 
     def live_run(self, srv, *args):
         env = dict(self.KEY)
@@ -1413,9 +1415,9 @@ class SourceContract(unittest.TestCase):
                     self.assertEqual(low.raw[section], malformed)
 
     def test_historical_source_provenance_and_tb_submission_url(self):
-        before = datetime.now(timezone.utc)
+        before = datetime.now(UTC)
         raw = fetch.fetch_all(FIXTURES)
-        after = datetime.now(timezone.utc)
+        after = datetime.now(UTC)
         ds = identity.build(identity.load_aliases(REPO / "llmratings" / "aliases.json"),
                             raw)
         self.assertEqual(ds.provenance["mode"], "fixture")
@@ -1437,8 +1439,8 @@ class SourceContract(unittest.TestCase):
         self.assertEqual(tb.raw["metrics"]["accuracy"], 0.757)
         self.assertEqual(len([r for r in ds.ratings if r.source == "tb"]), 11)
         self.assertEqual({r.source_url for r in ds.ratings if r.source == "aa"},
-                         {"https://artificialanalysis.ai/api/v2/language/models/free"
-                          "?page_size=200"})
+                         {("https://artificialanalysis.ai/api/v2/language/models/free"
+                           "?page_size=200")})
 
     def test_catalog_permaslug_uses_id_then_alias_and_share_stays_unknown(self):
         docs = self.docs()

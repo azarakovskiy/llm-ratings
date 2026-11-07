@@ -6,7 +6,6 @@ from urllib.parse import parse_qsl, urlsplit
 
 from .webview import page
 
-
 MAX_FORM_BYTES = 4096
 STATIC_TYPES = {"/web.css": "text/css; charset=utf-8",
                 "/web.js": "text/javascript; charset=utf-8"}

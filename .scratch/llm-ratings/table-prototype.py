@@ -96,8 +96,8 @@ def build(name, effort, axis):
     for mname, (prov, pts) in MODELS.items():
         for e, ii, cost, dsw in pts:
             if e == effort:
-                rows.append(dict(model=mname, provider=prov, dsw=dsw, ii=ii, cost=cost,
-                                 ppi=ii / cost, spd=SPEED[mname], effort=effort))
+                rows.append({"model": mname, "provider": prov, "dsw": dsw, "ii": ii, "cost": cost,
+                             "ppi": ii / cost, "spd": SPEED[mname], "effort": effort})
     if not rows:
         return None
     ds, aa = buckets([r["dsw"] for r in rows]), buckets([r["ii"] for r in rows])
@@ -107,7 +107,7 @@ def build(name, effort, axis):
     for r in rows:
         r.update(dg=best5(ds[r["dsw"]]), ag=best5(aa[r["ii"]]), pg=ps[r["cost"]],
                  vg=best5(vs[r["ppi"]]), sg=best5(ss[r["spd"]]))
-    return dict(name=name, effort=effort, axis=axis, rows=rows)
+    return {"name": name, "effort": effort, "axis": axis, "rows": rows}
 
 
 def band_of(row, axis):
@@ -172,7 +172,7 @@ for _m, _e, _c, _ii, _dsw in ALL_PTS:
 
 
 def adv_text(d):
-    gain, saved, m, e, ii, c = d
+    gain, saved, m, e, _ii, _c = d
     g = f"+{gain:g} pts" if gain else "same rating"
     return f"→ {m} {e}: {g}" + (f", save {fmt_money(saved)}" if saved > 0 else "")
 
@@ -254,7 +254,7 @@ def table_lines(cat, filt):
 
 
 def rank_text(tup):
-    g, rank, n = tup
+    _g, rank, n = tup
     return f"rank {rank} of {n} rated at this effort"
 
 
@@ -347,8 +347,8 @@ def run(stdscr):
             cursor = len(selectable) - 1
         eff_label = f"effort {effort}" + ("" if override is not None else " (default)")
         header = [f"LLM RATINGS — {cat['name']} · {eff_label} · league: {cat['axis']}", COL_HEAD, ""]
-        footer = [f"filter: {FILTERS[filt][0]} · Δ = vs row above      "
-                  f"←/→ or 1-5 category · ↑/↓ move · f filter · e effort · Enter detail · Esc/q quit", ""]
+        footer = [(f"filter: {FILTERS[filt][0]} · Δ = vs row above      "
+                   f"←/→ or 1-5 category · ↑/↓ move · f filter · e effort · Enter detail · Esc/q quit"), ""]
         draw(stdscr, lines, header, footer, cursor=selectable[cursor])
         k = stdscr.getch()
         if k in (27, ord("q")):

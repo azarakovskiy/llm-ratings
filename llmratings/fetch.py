@@ -25,7 +25,7 @@ import json
 import os
 import re
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -215,7 +215,7 @@ def fetch_all(fixtures_dir):
     sources = {source: {"urls": [source_url(origins[source] + path)],
                         "snapshot_date": None, "synthetic": None}
                for source, path in paths.items()}
-    provenance = {"mode": mode, "fetched_at": datetime.now(timezone.utc).isoformat(),
+    provenance = {"mode": mode, "fetched_at": datetime.now(UTC).isoformat(),
                   "sources": sources}
     if fixtures_dir is None:
         out = _fetch_live(sources)
@@ -251,9 +251,9 @@ def fetch_all(fixtures_dir):
                         sources[source]["snapshot_date"] = evidence["snapshot_date"]
                     if isinstance(evidence.get("synthetic"), bool):
                         sources[source]["synthetic"] = evidence["synthetic"]
-    for source in sources:
-        if not sources[source].get("pages"):
-            sources[source]["source_dates"] = _source_dates(out.get(source))
+    for source, metadata in sources.items():
+        if not metadata.get("pages"):
+            metadata["source_dates"] = _source_dates(out.get(source))
     tb = out.get("tb")
     listing = tb.get("listing") if isinstance(tb, dict) else None
     for entry in listing if isinstance(listing, list) else []:

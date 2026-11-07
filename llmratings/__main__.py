@@ -22,7 +22,7 @@ def main(argv=None):
         Path(__file__).parent / "roles.json"
     try:
         roles = render.load_roles(roles_path)
-    except ValueError as e:
+    except (TypeError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
 

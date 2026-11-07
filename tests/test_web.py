@@ -15,6 +15,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from test_cli import FIXTURES, REPO, ROLES, _LiveServer, aa_config, run_cli
+
 from llmratings import fetch, identity, web
 from llmratings.session import Session
 
